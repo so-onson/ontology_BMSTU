@@ -1,0 +1,214 @@
+openapi: 3.1.0
+info:
+  title: Опора — Identity API
+  version: 0.3.0
+  description: Регистрация, вход, выход и проверка пользовательской сессии.
+servers:
+  - url: http://localhost:8001
+    description: Identity API через опубликованный порт Docker Compose
+tags:
+  - name: Authentication
+    description: Пользовательские операции с аккаунтом
+  - name: Internal
+    description: Внутренние операции между сервисами
+  - name: Health
+    description: Проверка состояния процесса
+paths:
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Зарегистрировать пользователя
+      description: При успешной регистрации устанавливает HttpOnly cookie `opora_session`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Аккаунт создан; cookie сессии установлена.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '409':
+          description: Пользователь с таким email уже существует.
+        '422':
+          description: Ошибка проверки полей запроса.
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Войти
+      description: При успешном входе устанавливает HttpOnly cookie `opora_session`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Вход выполнен; cookie сессии установлена.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          description: Неверный email или пароль.
+        '422':
+          description: Ошибка проверки полей запроса.
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Выйти
+      responses:
+        '200':
+          description: Cookie сессии удалена.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      summary: Получить текущего пользователя
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Публичный профиль пользователя.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          description: Сессия отсутствует или недействительна.
+  /internal/authenticate:
+    post:
+      tags: [Internal]
+      summary: Проверить сессию для другого сервиса
+      security:
+        - serviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_token]
+              properties:
+                session_token:
+                  type: string
+                  description: Значение пользовательской cookie, переданное вызывающим сервисом.
+      responses:
+        '200':
+          description: Результат проверки сессии.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '403':
+          description: Отсутствует или неверен X-Service-Token.
+        '401':
+          description: Сессия недействительна или истекла.
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Проверить состояние Identity
+      responses:
+        '200':
+          description: Процесс отвечает.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: opora_session
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password, display_name]
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 5
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 10
+          maxLength: 256
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 5
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 256
+    User:
+      type: object
+      required: [id, email, display_name, role]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        role:
+          type: string
+          enum: [user, moderator]
+    UserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          const: ok
+        service:
+          type: string
+        dependencies:
+          type: object
+          additionalProperties: true
+        llm:
+          type: string
+        llm_model:
+          type: [string, 'null']

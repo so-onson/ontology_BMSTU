@@ -1,0 +1,202 @@
+openapi: 3.1.0
+info:
+  title: Опора — Dialogue API
+  version: 0.3.0
+  description: Чат с агентом и управление сохранёнными диалогами пользователя.
+servers:
+  - url: http://localhost:8002
+    description: Dialogue API через опубликованный порт Docker Compose
+tags:
+  - name: Chat
+  - name: Conversations
+  - name: Health
+paths:
+  /api/chat:
+    post:
+      tags: [Chat]
+      summary: Отправить сообщение и получить ответ
+      description: Проверяет пользовательскую сессию, обращается к Search и сохраняет сообщение, ответ и контекст в базе Dialogue.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Ответ и использованный поисковый контекст.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '401':
+          description: Требуется действующая сессия.
+        '404':
+          description: Диалог не найден или принадлежит другому пользователю.
+        '503':
+          description: Сервис Identity или Search временно недоступен.
+  /api/conversations:
+    post:
+      tags: [Conversations]
+      summary: Создать пустой диалог
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  default: Новый разговор
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        '201':
+          description: Диалог создан.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, title]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+        '401':
+          description: Требуется действующая сессия.
+    get:
+      tags: [Conversations]
+      summary: Получить список диалогов пользователя
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Не более 100 последних диалогов.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conversations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConversationSummary'
+        '401':
+          description: Требуется действующая сессия.
+  /api/conversations/{conversation_id}:
+    parameters:
+      - name: conversation_id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Conversations]
+      summary: Получить диалог и сообщения
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Диалог, сообщения и сохранённый контекст ответов.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationDetail'
+        '401':
+          description: Требуется действующая сессия.
+        '404':
+          description: Диалог не найден.
+    delete:
+      tags: [Conversations]
+      summary: Удалить диалог пользователя
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Диалог и связанные сообщения удалены.
+        '401':
+          description: Требуется действующая сессия.
+        '404':
+          description: Диалог не найден.
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Проверить состояние Dialogue
+      responses:
+        '200':
+          description: Процесс отвечает.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: opora_session
+  schemas:
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        conversation_id:
+          type: [string, 'null']
+          description: Передайте id, чтобы продолжить существующий диалог.
+    ChatResponse:
+      type: object
+      required: [answer, conversation_id, context, urgent_support, llm_used, llm_error]
+      properties:
+        answer: { type: string }
+        conversation_id: { type: string }
+        context:
+          type: object
+          additionalProperties: true
+        urgent_support: { type: boolean }
+        llm_used: { type: boolean }
+        llm_error:
+          type: [string, 'null']
+    ConversationSummary:
+      type: object
+      required: [id, title, created_at, updated_at, message_count]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        message_count: { type: integer }
+    ConversationDetail:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              role: { type: string, enum: [user, assistant] }
+              content: { type: string }
+              context:
+                type: object
+                additionalProperties: true
+              created_at: { type: string, format: date-time }
+    HealthResponse:
+      type: object
+      properties:
+        status: { type: string, const: ok }
+        service: { type: string }
+        dependencies:
+          type: object
+          additionalProperties: true

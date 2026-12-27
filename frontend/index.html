@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f7f3"><title>Опора — поддержка студентов</title><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header id="landing-header" class="landing-header">
+    <a class="brand" href="/"><span class="brand-mark">о</span> опора</a>
+    <nav><a href="#approach">Как работает</a><button class="nav-login" data-auth="login">Войти</button><button class="nav-register" data-auth="register">Зарегистрироваться</button></nav>
+  </header>
+
+  <main id="landing" class="landing">
+    <section class="landing-hero">
+      <div class="hero-copy"><span class="eyebrow">ПОДДЕРЖКА ДЛЯ СТУДЕНТОВ</span><h1>Тебе не нужно<br>разбираться во всём<br>в одиночку.</h1><p>Спокойное место, чтобы рассказать о том, что происходит, найти полезные материалы и выбрать следующий шаг.</p><div class="hero-actions"><button class="button-primary" data-auth="register">Начать разговор <span>↗</span></button><button class="button-text" data-auth="login">У меня уже есть аккаунт</button></div><div class="trust-line"><span class="trust-icon">✳</span><span>Бережно, конфиденциально, без оценок</span></div></div>
+      <div class="hero-art" aria-hidden="true"><div class="art-halo"></div><div class="art-card"><span class="art-spark">✳</span><div class="art-line art-line-long"></div><div class="art-line art-line-short"></div><div class="art-bubble">Можно начать<br>с простого.</div></div><div class="art-dot dot-one"></div><div class="art-dot dot-two"></div><span class="art-leaf leaf-one">◜</span><span class="art-leaf leaf-two">◝</span></div>
+    </section>
+    <section class="landing-note" id="approach"><div><span class="eyebrow">ПРОСТРАНСТВО ДЛЯ РАЗГОВОРА</span><h2>Сначала услышать.<br>Потом вместе искать.</h2></div><div class="landing-cards"><article><span>01</span><h3>Можно выговориться</h3><p>Расскажите, что тревожит или утомляет. Начните с того, что проще.</p></article><article><span>02</span><h3>Контекст имеет значение</h3><p>В ответе видны понятия, связи и фрагменты материалов, на которые он опирается.</p></article><article><span>03</span><h3>История остаётся с вами</h3><p>После входа можно вернуться к предыдущему разговору и продолжить с того же места.</p></article></div></section>
+    <section class="landing-bottom"><div><span class="eyebrow">ОПОРА РЯДОМ</span><h2>Один небольшой шаг<br>тоже считается.</h2></div><button class="button-primary" data-auth="register">Создать аккаунт <span>↗</span></button></section>
+    <footer class="landing-footer"><span class="brand"><span class="brand-mark">о</span> опора</span><span>Информационная поддержка не заменяет помощь специалиста.</span><a href="/docs">API</a></footer>
+  </main>
+
+  <header id="app-header" class="app-header" hidden>
+    <div class="app-header-left"><button id="sidebar-toggle" class="sidebar-toggle" aria-label="Показать или скрыть боковое меню">☰</button><a class="brand" href="/"><span class="brand-mark">о</span> опора</a><span id="header-workspace-label" class="workspace-label"></span></div>
+    <div class="app-account"><span id="app-user-name"></span><span id="role-pill" class="role-pill" hidden>АДМИНИСТРАТОР</span><button id="logout" class="button-text">Выйти</button></div>
+  </header>
+
+  <div id="workspace" class="workspace" hidden>
+    <aside id="sidebar" class="sidebar">
+      <section id="user-sidebar" hidden>
+        <button id="new-chat" class="new-chat"><span>＋</span> Новый диалог</button>
+        <div class="sidebar-heading">ВАШИ ДИАЛОГИ</div>
+        <div id="conversation-list" class="conversation-list"></div>
+      </section>
+      <section id="admin-sidebar" hidden>
+        <div class="sidebar-heading">ТЕХНИЧЕСКАЯ ПАНЕЛЬ</div>
+        <button class="sidebar-link selected" data-admin-view="overview"><span>⌂</span> Обзор</button>
+        <button class="sidebar-link" data-admin-view="editor"><span>✎</span> Редактор онтологии</button>
+        <button class="sidebar-link" data-admin-view="graph"><span>◉</span> Граф онтологии</button>
+        <button class="sidebar-link" data-admin-view="chat"><span>◌</span> Диалог для отладки</button>
+        <div class="sidebar-heading sidebar-history-heading">ДИАЛОГИ ОТЛАДКИ</div>
+        <div id="admin-conversation-list" class="conversation-list"></div>
+      </section>
+      <div class="sidebar-bottom"><span class="status-pip"></span><span>База знаний подключена</span></div>
+    </aside>
+    <button id="sidebar-scrim" class="sidebar-scrim" aria-label="Закрыть меню" hidden></button>
+
+    <main id="main-panel" class="main-panel">
+      <section id="user-chat-view" class="chat-view" hidden>
+        <div class="chat-layout">
+          <div class="chat-card"><div class="chat-titlebar"><div><span class="online-dot"></span><strong id="chat-heading">Разговор с Опорой</strong><small>Информационная психологическая поддержка</small></div><button id="chat-new-icon" class="icon-button" title="Новый диалог">＋</button></div>
+            <div id="messages" class="messages"><div class="bubble bot"><div class="avatar">о</div><div class="bubble-body"><p>Привет. Здесь можно спокойно рассказать, что у тебя на уме. С чего хотелось бы начать?</p></div></div></div>
+            <div class="suggestions"><button>Тревожно из-за учёбы</button><button>Не хватает сил</button><button>Хочу поговорить</button></div>
+            <form id="chat-form" class="composer"><textarea id="message" rows="1" placeholder="Напишите, что вас беспокоит…" aria-label="Сообщение"></textarea><button type="submit" class="send-button" aria-label="Отправить">↑</button></form>
+            <div class="chat-disclaimer">Разговоры сохраняются в вашем аккаунте. Опора не ставит диагнозы и не заменяет помощь специалиста.</div>
+          </div>
+          <aside class="context-panel"><div class="context-heading"><span>КОНТЕКСТ ОТВЕТА</span><span class="context-mark">✳</span></div><h2>Связанные<br>материалы</h2><p class="context-description">Понятия и фрагменты базы, на которые опирается разговор.</p><div id="context"><div class="context-empty"><span>✧</span><p>Источники и связи появятся<br>после первого сообщения.</p></div></div><div class="context-footer"><span class="status-pip"></span> Только подтверждённые утверждения</div></aside>
+        </div>
+      </section>
+
+      <section id="admin-overview" class="admin-view" hidden><div class="admin-welcome"><span class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</span><h1>Техническая панель</h1><p>Редактируйте понятия и подтверждённые связи, изучайте подграф или откройте отладочный диалог.</p></div><div class="admin-cards"><button class="admin-card" data-admin-view="editor"><span class="admin-card-icon">✎</span><span class="eyebrow">ЗНАНИЯ</span><h2>Редактор онтологии</h2><p>Добавить понятие, уточнить описание или внести связь с источником.</p><span class="card-arrow">Открыть редактор →</span></button><button class="admin-card" data-admin-view="graph"><span class="admin-card-icon">◉</span><span class="eyebrow">СТРУКТУРА</span><h2>Граф онтологии</h2><p>Посмотреть понятия и подтверждённые отношения между ними.</p><span class="card-arrow">Открыть граф →</span></button><button class="admin-card" data-admin-view="chat"><span class="admin-card-icon">◌</span><span class="eyebrow">ПРОВЕРКА</span><h2>Диалог для отладки</h2><p>Посмотреть, какие понятия, пути и источники найдёт система.</p><span class="card-arrow">Открыть диалог →</span></button></div><div class="admin-status-strip"><span class="status-pip"></span> <span id="admin-system-status">Загружаю состояние сервисов…</span></div></section>
+
+      <section id="admin-chat-view" class="chat-view" hidden><div class="debug-banner"><span class="eyebrow">РЕЖИМ ПРОВЕРКИ</span><p>Диалог сохранится в вашем аккаунте. Рядом отображается контекст, который API передаст модели.</p></div><div class="chat-layout"><div class="chat-card"><div class="chat-titlebar"><div><span class="online-dot"></span><strong id="debug-chat-heading">Отладочный диалог</strong><small>Проверка поиска и обоснования ответа</small></div><button id="debug-new-chat" class="icon-button" title="Новый отладочный диалог">＋</button></div><div id="debug-messages" class="messages"><div class="bubble bot"><div class="avatar">о</div><div class="bubble-body"><p>Задайте вопрос, чтобы проверить найденные понятия, пути и источники.</p></div></div></div><form id="debug-chat-form" class="composer"><textarea id="debug-message" rows="1" placeholder="Введите проверочный запрос…" aria-label="Отладочный запрос"></textarea><button type="submit" class="send-button" aria-label="Отправить">↑</button></form><div class="chat-disclaimer">Ответ может использоваться только для технической проверки.</div></div><aside class="context-panel"><div class="context-heading"><span>CONTEXT SUBGRAPH</span><span class="context-mark">✳</span></div><h2>Путь и<br>доказательства</h2><div id="debug-context"><div class="context-empty"><span>⌁</span><p>Здесь появятся SPARQL-пути,<br>связи и provenance.</p></div></div></aside></div></section>
+
+      <section id="ontology-editor-view" class="admin-view" hidden><div class="page-heading"><div><span class="eyebrow">АДМИНИСТРИРОВАНИЕ ЗНАНИЙ</span><h1>Редактор онтологии</h1><p>Изменения проходят SHACL-проверку и сохраняются в Fuseki. Для каждого нового знания укажите источник и фрагмент.</p></div><button id="refresh-ontology" class="button-secondary">Обновить данные</button></div><div id="ontology-editor-status" class="inline-status"></div><div class="editor-grid"><section class="editor-card"><div class="editor-card-heading"><div><span class="eyebrow">СЕМАНТИЧЕСКАЯ ЕДИНИЦА</span><h2 id="unit-form-title">Добавить понятие</h2></div><button id="cancel-unit-edit" class="button-text" hidden>Отмена</button></div><form id="unit-form" class="editor-form"><input id="unit-id" type="hidden"><label>Название<input id="unit-label" maxlength="160" required></label><div class="form-row"><label>Тип<input id="unit-type" placeholder="Состояние, ситуация…" required></label><label>Смысловой ракурс<input id="unit-aspect" placeholder="Определение, поддержка…" required></label></div><label>Описание<textarea id="unit-description" rows="3" required></textarea></label><div id="new-unit-provenance"><label>Название источника<input id="unit-source-title" required></label><label>Подтверждающий фрагмент<textarea id="unit-source-excerpt" rows="3" minlength="10" required></textarea></label></div><div id="edit-unit-reason" hidden><label>Причина изменения<textarea id="unit-change-reason" rows="2" minlength="5"></textarea></label></div><button class="button-primary" id="unit-submit">Добавить понятие</button></form></section>
+        <section class="editor-card"><div class="editor-card-heading"><div><span class="eyebrow">ТИПИЗИРОВАННАЯ СВЯЗЬ</span><h2>Добавить отношение</h2></div></div><form id="relation-form" class="editor-form"><label>От понятия<select id="relation-subject" required></select></label><div class="relation-arrow">↓</div><label>Тип отношения<input id="relation-predicate" value="supports" pattern="[A-Za-z][A-Za-z0-9_]*" title="Латинское имя без пробелов" required></label><label>К понятию<select id="relation-object" required></select></label><label>Формулировка утверждения<textarea id="relation-statement" rows="2" required></textarea></label><label>Название источника<input id="relation-source-title" required></label><label>Подтверждающий фрагмент<textarea id="relation-source-excerpt" rows="3" minlength="10" required></textarea></label><button class="button-primary">Сохранить подтверждённую связь</button></form></section></div><section class="editor-list-card"><div class="editor-card-heading"><div><span class="eyebrow">ABox</span><h2>Понятия графа</h2></div><span id="unit-count" class="count-pill">0</span></div><div id="editor-units" class="editor-units"></div></section></section>
+
+      <section id="ontology-graph-view" class="admin-view" hidden><div class="page-heading"><div><span class="eyebrow">СТРУКТУРА ЗНАНИЙ</span><h1>Граф онтологии</h1><p>Узлы — понятия, линии — подтверждённые отношения. Нажмите на понятие, чтобы посмотреть описание.</p></div><button id="refresh-graph" class="button-secondary">Обновить граф</button></div><div class="graph-layout"><div class="graph-canvas"><svg id="ontology-svg" role="img" aria-label="Граф понятий онтологии"></svg><div id="graph-empty" class="graph-empty" hidden>В онтологии пока нет связей для отображения.</div></div><aside id="graph-details" class="graph-details"><span class="eyebrow">ВЫБРАННОЕ ПОНЯТИЕ</span><h2>Выберите узел</h2><p>Описание понятия и его смысловой ракурс появятся здесь.</p></aside></div><div id="graph-legend" class="graph-legend"><span><i class="legend-node"></i> Семантическая единица</span><span><i class="legend-edge"></i> Подтверждённое отношение</span></div></section>
+    </main>
+  </div>
+
+  <dialog id="auth-dialog" class="auth-dialog"><form method="dialog" class="dialog-heading"><div><span class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</span><h2 id="auth-title">Войти в Опору</h2></div><button class="icon-button" aria-label="Закрыть">×</button></form><form id="auth-form" class="auth-form"><label id="auth-name-wrap" hidden>Как к вам обращаться<input id="auth-name" autocomplete="name"></label><label>Email<input id="auth-email" type="email" autocomplete="email" required></label><label>Пароль<input id="auth-password" type="password" autocomplete="current-password" minlength="10" required></label><button class="button-primary" id="auth-submit">Войти</button><p id="auth-error" class="auth-error"></p></form><button id="auth-switch" class="auth-switch" type="button">Создать аккаунт</button></dialog>
+  <script src="/app.js"></script>
+</body>
+</html>

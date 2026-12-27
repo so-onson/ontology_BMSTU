@@ -1,0 +1,302 @@
+openapi: 3.1.0
+info:
+  title: Опора — Knowledge API
+  version: 0.3.0
+  description: Загрузка материалов, SHACL-проверка, модерация кандидатов и редактирование RDF-онтологии.
+servers:
+  - url: http://localhost:8004
+    description: Knowledge API через опубликованный порт Docker Compose
+tags:
+  - name: Ingestion
+  - name: Moderation
+  - name: Ontology
+  - name: Health
+paths:
+  /api/knowledge/ingest:
+    post:
+      tags: [Ingestion]
+      summary: Обработать текстовый материал
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+      responses:
+        '202':
+          description: Материал обработан; кандидаты сохранены для модерации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+        '422': { description: Ошибка извлечения текста или SHACL-проверки. }
+  /api/knowledge/upload:
+    post:
+      tags: [Ingestion]
+      summary: Загрузить и обработать документ
+      description: Поддерживаются PDF, DOCX, TXT и MD. Максимальный размер — 25 MiB. Оригинал сохраняется в MinIO.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                title: { type: [string, 'null'] }
+                author: { type: [string, 'null'] }
+                published_at: { type: [string, 'null'] }
+      responses:
+        '202':
+          description: Документ обработан; фрагменты переданы Search для индексации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+        '413': { description: Файл пустой или превышает 25 MiB. }
+        '415': { description: Формат файла не поддерживается. }
+        '422': { description: Не удалось извлечь текст или пройти SHACL-проверку. }
+        '503': { description: Search недоступен для индексации фрагментов. }
+  /api/admin/candidates:
+    get:
+      tags: [Moderation]
+      summary: Получить кандидатов на модерацию
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: RDF-утверждения со статусом candidate.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidates: { type: array, items: { type: object, additionalProperties: true } }
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+  /api/admin/candidates/{ident}/review:
+    post:
+      tags: [Moderation]
+      summary: Подтвердить или отклонить кандидата
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: ident
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      responses:
+        '200':
+          description: Статус изменён, изменение прошло SHACL-проверку и сохранено в Fuseki.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+        '404': { description: Кандидат не найден. }
+        '409': { description: Кандидат уже рассмотрен. }
+        '422': { description: Изменение не прошло SHACL-проверку. }
+  /api/admin/ontology:
+    get:
+      tags: [Ontology]
+      summary: Получить понятия, отношения и элементы схемы онтологии
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: RDF-данные онтологии и найденные элементы TBox.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+  /api/admin/ontology/units:
+    post:
+      tags: [Ontology]
+      summary: Создать понятие с provenance
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitCreateRequest'
+      responses:
+        '201':
+          description: Понятие создано после SHACL-проверки.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+        '422': { description: SHACL-проверка не пройдена. }
+  /api/admin/ontology/units/{unit_id}:
+    put:
+      tags: [Ontology]
+      summary: Изменить понятие и сохранить версию
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitUpdateRequest'
+      responses:
+        '200':
+          description: Понятие изменено после SHACL-проверки.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+        '404': { description: Понятие не найдено. }
+        '422': { description: SHACL-проверка не пройдена. }
+  /api/admin/ontology/relations:
+    post:
+      tags: [Ontology]
+      summary: Создать подтверждённое отношение с provenance
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelationCreateRequest'
+      responses:
+        '201':
+          description: Отношение создано после SHACL-проверки.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { description: Требуется действующая сессия. }
+        '403': { description: Требуется роль moderator. }
+        '404': { description: Одно из понятий не найдено. }
+        '422': { description: SHACL-проверка не пройдена. }
+  /api/knowledge/export.ttl:
+    get:
+      tags: [Ontology]
+      summary: Экспортировать локальный RDF-граф Knowledge в Turtle
+      responses:
+        '200':
+          description: RDF-граф в формате Turtle.
+          content:
+            text/turtle:
+              schema:
+                type: string
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Проверить Knowledge и доступность зависимостей
+      responses:
+        '200':
+          description: Состояние Knowledge и наблюдаемых зависимостей.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: opora_session
+  schemas:
+    IngestRequest:
+      type: object
+      required: [title, text]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 240 }
+        text: { type: string, minLength: 10, maxLength: 100000 }
+        author: { type: [string, 'null'] }
+        published_at: { type: [string, 'null'] }
+    IngestResponse:
+      type: object
+      properties:
+        source_id: { type: string }
+        object_key: { type: string }
+        title: { type: string }
+        chunks: { type: integer }
+        candidates: { type: array, items: { type: object, additionalProperties: true } }
+        status: { type: string }
+        shacl: { type: object, additionalProperties: true }
+        vector_index: { type: string }
+    ReviewRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [approve, reject] }
+        note: { type: [string, 'null'] }
+    UnitCreateRequest:
+      type: object
+      required: [label, unit_type, description, aspect, source_title, source_excerpt]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 160 }
+        unit_type: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, minLength: 1, maxLength: 4000 }
+        aspect: { type: string, minLength: 1, maxLength: 100 }
+        source_title: { type: string, minLength: 1, maxLength: 240 }
+        source_excerpt: { type: string, minLength: 10, maxLength: 5000 }
+    UnitUpdateRequest:
+      type: object
+      required: [label, unit_type, description, aspect, change_reason]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 160 }
+        unit_type: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, minLength: 1, maxLength: 4000 }
+        aspect: { type: string, minLength: 1, maxLength: 100 }
+        change_reason: { type: string, minLength: 5, maxLength: 1000 }
+    RelationCreateRequest:
+      type: object
+      required: [subject_id, predicate, object_id, statement, source_title, source_excerpt]
+      properties:
+        subject_id: { type: string }
+        predicate:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^[A-Za-z][A-Za-z0-9_]*$'
+        object_id: { type: string }
+        statement: { type: string, minLength: 1, maxLength: 2000 }
+        source_title: { type: string, minLength: 1, maxLength: 240 }
+        source_excerpt: { type: string, minLength: 10, maxLength: 5000 }
+    HealthResponse:
+      type: object
+      properties:
+        status: { type: string, const: ok }
+        service: { type: string }
+        units: { type: [integer, 'null'] }
+        dependencies: { type: object, additionalProperties: true }
+        services: { type: object, additionalProperties: true }

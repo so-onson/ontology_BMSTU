@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: Опора — Search API
+  version: 0.3.0
+  description: Лексический поиск по RDF-графу, поиск похожих фрагментов через pgvector и построение контекста.
+servers:
+  - url: http://localhost:8003
+    description: Search API через опубликованный порт Docker Compose
+tags:
+  - name: Search
+  - name: Internal
+  - name: Health
+paths:
+  /api/knowledge/search:
+    get:
+      tags: [Search]
+      summary: Выполнить поиск по базе знаний
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 8, minimum: 1, maximum: 20 }
+        - name: depth
+          in: query
+          required: false
+          schema: { type: integer, default: 2, minimum: 0, maximum: 4 }
+      responses:
+        '200':
+          description: Найденные понятия, утверждения, векторные совпадения и контекстный подграф.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+  /api/knowledge/graph/{unit_id}:
+    get:
+      tags: [Search]
+      summary: Получить понятие и связанные подтверждённые утверждения
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Понятие и непосредственно связанные утверждения.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  units: { type: array, items: { type: object, additionalProperties: true } }
+                  assertions: { type: array, items: { type: object, additionalProperties: true } }
+        '404':
+          description: Понятие не найдено.
+  /internal/search/context:
+    post:
+      tags: [Internal]
+      summary: Построить контекст для Dialogue
+      security:
+        - serviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchContextRequest'
+      responses:
+        '200':
+          description: Контекст поиска и связанные источники.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '403':
+          description: Отсутствует или неверен X-Service-Token.
+  /internal/search/index:
+    post:
+      tags: [Internal]
+      summary: Индексировать фрагменты, переданные Knowledge
+      security:
+        - serviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChunkIndexRequest'
+      responses:
+        '200':
+          description: Число проиндексированных фрагментов.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [indexed]
+                properties:
+                  indexed: { type: integer }
+        '403':
+          description: Отсутствует или неверен X-Service-Token.
+        '422':
+          description: Ошибка проверки запроса.
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Проверить состояние Search
+      responses:
+        '200':
+          description: Процесс отвечает.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  securitySchemes:
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+  schemas:
+    SearchContextRequest:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string, minLength: 1, maxLength: 4000 }
+        limit: { type: integer, default: 8, minimum: 1, maximum: 20 }
+        depth: { type: integer, default: 2, minimum: 0, maximum: 4 }
+    ChunkIndexRequest:
+      type: object
+      required: [chunks]
+      properties:
+        chunks:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [chunk_id, source_id, content]
+            properties:
+              chunk_id: { type: string, minLength: 1, maxLength: 128 }
+              source_id: { type: string, minLength: 1, maxLength: 512 }
+              content: { type: string, minLength: 1, maxLength: 100000 }
+    SearchResponse:
+      type: object
+      properties:
+        query: { type: string }
+        units: { type: array, items: { type: object, additionalProperties: true } }
+        assertions: { type: array, items: { type: object, additionalProperties: true } }
+        vector_matches: { type: array, items: { type: object, additionalProperties: true } }
+        ontology_schema: { type: array, items: { type: object, additionalProperties: true } }
+        context_subgraph: { type: object, additionalProperties: true }
+        sources: { type: array, items: { type: object, additionalProperties: true } }
+        source_policy: { type: string }
+    HealthResponse:
+      type: object
+      properties:
+        status: { type: string, const: ok }
+        service: { type: string }
+        units: { type: [integer, 'null'] }
+        dependencies:
+          type: object
+          additionalProperties: true

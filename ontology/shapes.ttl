@@ -1,0 +1,20 @@
+@prefix op: <https://opora.example/ontology#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Отдельный SHACL слой: подключается к API в следующем этапе валидации публикаций.
+op:SemanticUnitShape a sh:NodeShape ;
+  sh:targetClass op:SemanticUnit ;
+  sh:property [ sh:path <http://www.w3.org/2000/01/rdf-schema#label> ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path op:unitType ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path op:description ; sh:minCount 1 ; sh:datatype xsd:string ] .
+
+op:AssertionShape a sh:NodeShape ;
+  sh:targetClass op:SemanticAssertion ;
+  sh:property [ sh:path op:status ; sh:minCount 1 ; sh:in ( "candidate" "confirmed" "rejected" ) ] ;
+  sh:property [ sh:path op:source ; sh:minCount 1 ; sh:class op:SourceEvidence ] ;
+  sh:property [ sh:path op:chunk ; sh:minCount 1 ; sh:class op:SemanticChunk ] .
+
+op:SourceShape a sh:NodeShape ;
+  sh:targetClass op:SourceEvidence ;
+  sh:property [ sh:path <http://www.w3.org/2000/01/rdf-schema#label> ; sh:minCount 1 ] .

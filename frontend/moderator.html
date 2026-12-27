@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Модерация знаний — Опора</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <header class="top"><a class="brand" href="/"><span class="brand-mark">о</span> опора</a><nav><span id="moderator-name"></span><button class="quiet" id="moderator-logout">Выйти</button></nav></header>
+  <main class="moderator-main"><div class="moderator-title"><span class="eyebrow">РАБОЧЕЕ МЕСТО</span><h1>Проверка базы знаний</h1><p>Новые материалы попадут в онтологию только после проверки. У каждого кандидата сохраняются исходный источник и фрагмент.</p></div>
+    <section class="moderator-grid"><article class="moderator-card"><h2>Добавить источник</h2><form id="upload-form" class="upload-form"><label>Название<input id="source-title" placeholder="Название документа"></label><label>Автор или организация<input id="source-author" placeholder="Автор / организация"></label><label>Файл<input id="source-file" type="file" accept=".pdf,.docx,.txt,.md" required></label><button class="primary" type="submit">Загрузить и проверить</button><small>PDF, DOCX, TXT, MD · до 25 МБ · исходный файл сохранится в MinIO</small></form><p id="upload-result" role="status"></p></article>
+    <article class="moderator-card"><div class="moderator-queue-heading"><h2>Очередь утверждений</h2><button class="primary" id="reload">Обновить</button></div><div id="candidates" class="candidate-list">Загружаю очередь…</div></article></section>
+  </main>
+  <script src="/moderator.js"></script>
+</body>
+</html>
